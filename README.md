@@ -362,6 +362,28 @@ Sebelum membuka PR, pastikan `npm test` dan `npm run lint` lulus.
 
 ---
 
+## 🙏 Kredit & Cara Pengembangan
+
+Aplikasi ini **dikembangkan di [Google AI Studio](https://aistudio.google.com/)** — platform
+pengembangan berbasis agen dari Google — dengan **DeepSeek** sebagai model bahasa yang membantu
+penulisan kode, perancangan arsitektur, dan penyusunan dokumentasi.
+
+| Peran | Teknologi |
+| :--- | :--- |
+| **Platform pengembangan** | Google AI Studio |
+| **Model bahasa pendamping pengembangan** | DeepSeek |
+| **Model AI yang dipakai aplikasi saat berjalan** | Google Gemini & endpoint OpenAI-compatible (lihat [Pilihan Model AI](#-pilihan-model-ai-fleksibel-multi-provider)) |
+| **Mesin render media** | FFmpeg & FFprobe |
+
+> **Catatan penting:** kedua hal di atas berbeda. **DeepSeek** adalah alat bantu yang dipakai
+> *saat membuat* perangkat lunak ini, dan tidak dipanggil oleh aplikasi ketika berjalan.
+> **Gemini** dan **endpoint OpenAI-compatible** adalah fitur produk — model AI yang benar-benar
+> dipanggil oleh aplikasi Anda untuk transkripsi, deteksi momen viral, dan pengeditan foto.
+> Jejak platform pengembangan juga terlihat di [`metadata.json`](metadata.json) dan
+> konfigurasi build di [`vite.config.ts`](vite.config.ts).
+
+---
+
 ## 📄 Lisensi
 
 Dirilis di bawah lisensi **MIT** — lihat berkas [LICENSE](LICENSE).
@@ -395,6 +417,11 @@ translation, AI viral-moment detection, and a photo editor that works both manua
 **Built with** React 19, TypeScript, Vite, Express, FFmpeg, Firebase (Auth + Firestore), and a pluggable
 AI layer supporting both **Google Gemini** and any **OpenAI-compatible** gateway. AI provider keys stay
 server-side, protected by an SSRF guard and an explicit base-URL allowlist.
+
+**Developed with** [Google AI Studio](https://aistudio.google.com/) as the agent-based build platform and
+**DeepSeek** as the assisting language model. Note that this is separate from the runtime AI: DeepSeek was
+a tool used to *build* the software and is not called by the running application — the app itself calls
+Gemini or an OpenAI-compatible endpoint.
 
 **Requirements:** Node.js 20+, npm 10+, FFmpeg & FFprobe on `PATH`, a Firebase project (Google sign-in +
 Firestore), and at least one AI API key.
