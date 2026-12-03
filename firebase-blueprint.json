@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Akun pengguna Klipflow Studio beserta peran, profil AI aktif, dan kuota pemakaian harian.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "activeAiProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "activeModel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quotaTokensPerDay": {
+          "type": "number"
+        },
+        "quotaAiJobsPerDay": {
+          "type": "number"
+        },
+        "usageDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "tokensUsedToday": {
+          "type": "number"
+        },
+        "aiJobsUsedToday": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "isActive",
+        "activeAiProfileId",
+        "activeModel",
+        "quotaTokensPerDay",
+        "quotaAiJobsPerDay",
+        "usageDate",
+        "tokensUsedToday",
+        "aiJobsUsedToday",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Catatan otorisasi admin terpercaya di Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "AiProfile": {
+      "title": "AiProfile",
+      "description": "Profil konfigurasi model AI (Gemini atau endpoint OpenAI-compatible tanpa menyimpan API key mentah).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["gemini", "openai_compatible"]
+        },
+        "baseUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "availableModels": {
+          "type": "array"
+        },
+        "apiKeyEnvVar": {
+          "type": "string",
+          "enum": ["GEMINI_API_KEY", "OPENAI_API_KEY", "CUSTOM_AI_API_KEY", "NONE"]
+        },
+        "vision": {
+          "type": "boolean"
+        },
+        "audio": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "provider",
+        "baseUrl",
+        "model",
+        "availableModels",
+        "apiKeyEnvVar",
+        "vision",
+        "audio",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServerLimitsConfig": {
+      "title": "ServerLimitsConfig",
+      "description": "Batas operasional dan kuota bawaan studio yang dikelola admin.",
+      "type": "object",
+      "properties": {
+        "maxWorkers": { "type": "number" },
+        "maxJobsPerUser": { "type": "number" },
+        "defaultTokensPerDay": { "type": "number" },
+        "defaultAiJobsPerDay": { "type": "number" },
+        "allowLinkDownload": { "type": "boolean" },
+        "defaultProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "maxWorkers",
+        "maxJobsPerUser",
+        "defaultTokensPerDay",
+        "defaultAiJobsPerDay",
+        "allowLinkDownload",
+        "defaultProfileId",
+        "updatedAt"
+      ]
+    },
+    "UsageLog": {
+      "title": "UsageLog",
+      "description": "Catatan riwayat pemakaian model AI oleh pengguna tanpa menyimpan PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tokensEstimated": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "action", "profileId", "model", "tokensEstimated", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Profil pengguna, peran RBAC, pilihan model aktif, dan kuota harian."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Daftar UID admin terpercaya."
+    },
+    "/aiProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/AiProfile" },
+      "description": "Daftar profil penyedia dan model AI yang dapat dipilih pengguna."
+    },
+    "/serverConfig/{configId}": {
+      "schema": { "$ref": "#/entities/ServerLimitsConfig" },
+      "description": "Konfigurasi batas server dan kuota default."
+    },
+    "/usageLogs/{logId}": {
+      "schema": { "$ref": "#/entities/UsageLog" },
+      "description": "Riwayat pemakaian AI per pengguna."
+    }
+  }
+}

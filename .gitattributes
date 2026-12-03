@@ -1,0 +1,18 @@
+# Normalisasi akhir baris: simpan LF di repo, checkout sesuai OS.
+* text=auto eol=lf
+
+# Binary — jangan pernah diubah akhir barisnya.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.mp4 binary
+*.webm binary
+*.mp3 binary
+*.wav binary
+
+# Lockfile & snapshot yang di-generate: sembunyikan dari diff/statistik bahasa.
+package-lock.json -diff linguist-generated
+bun.lock          -diff linguist-generated

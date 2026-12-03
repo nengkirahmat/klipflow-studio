@@ -1,0 +1,345 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Helpers
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isRootAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'nengkirahmat@gmail.com';
+    }
+
+    function isAdmin() {
+      return isRootAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+    // Ownership record for an uploaded or generated media file. Without this the
+    // server has no idea who owns which file, and /api/media could not tell one
+    // user's media from another's.
+    function isValidAsset(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'name', 'kind', 'source', 'bucket',
+          'serverFileId', 'url', 'duration', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'name', 'kind', 'source', 'bucket',
+          'serverFileId', 'url', 'duration', 'width', 'height',
+          'sizeBytes', 'mimeType', 'renderSummary', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 300
+        && data.kind in ['video', 'audio', 'image']
+        && data.source is string && data.source.size() <= 40
+        && data.bucket in ['uploads', 'exports', 'audio', 'demo']
+        && data.serverFileId is string
+        && data.serverFileId.matches('^[A-Za-z0-9_.-]{1,120}$')
+        && data.url is string && data.url.size() <= 4096
+        && data.duration is number && data.duration >= 0 && data.duration <= 86400
+        && (!data.keys().hasAny(['width']) || (data.width is number && data.width >= 0 && data.width <= 20000))
+        && (!data.keys().hasAny(['height']) || (data.height is number && data.height >= 0 && data.height <= 20000))
+        && (!data.keys().hasAny(['sizeBytes']) || (data.sizeBytes is number && data.sizeBytes >= 0))
+        && (!data.keys().hasAny(['mimeType']) || (data.mimeType is string && data.mimeType.size() <= 120))
+        && (!data.keys().hasAny(['renderSummary']) || (data.renderSummary is string && data.renderSummary.size() <= 200))
+        && data.createdAt is number;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'isActive',
+          'activeAiProfileId', 'activeModel',
+          'quotaTokensPerDay', 'quotaAiJobsPerDay',
+          'usageDate', 'tokensUsedToday', 'aiJobsUsedToday',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role', 'isActive',
+          'activeAiProfileId', 'activeModel',
+          'quotaTokensPerDay', 'quotaAiJobsPerDay',
+          'usageDate', 'tokensUsedToday', 'aiJobsUsedToday',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!data.keys().hasAny(['photoURL']) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.role in ['admin', 'user']
+        && data.isActive is bool
+        && data.activeAiProfileId is string && data.activeAiProfileId.size() >= 1 && data.activeAiProfileId.size() <= 80 && data.activeAiProfileId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.activeModel is string && data.activeModel.size() >= 1 && data.activeModel.size() <= 120
+        && data.quotaTokensPerDay is number && data.quotaTokensPerDay >= 0 && data.quotaTokensPerDay <= 100000000
+        && data.quotaAiJobsPerDay is number && data.quotaAiJobsPerDay >= 0 && data.quotaAiJobsPerDay <= 10000
+        && data.usageDate is string && data.usageDate.size() >= 8 && data.usageDate.size() <= 20
+        && data.tokensUsedToday is number && data.tokensUsedToday >= 0 && data.tokensUsedToday <= 100000000
+        && data.aiJobsUsedToday is number && data.aiJobsUsedToday >= 0 && data.aiJobsUsedToday <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAiProfile(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'provider', 'baseUrl', 'model',
+          'availableModels', 'apiKeyEnvVar', 'vision', 'audio', 'enabled',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'provider', 'baseUrl', 'model',
+          'availableModels', 'apiKeyEnvVar', 'vision', 'audio', 'enabled',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 80
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.provider in ['gemini', 'openai_compatible']
+        && data.baseUrl is string && data.baseUrl.size() <= 300
+        && (data.provider == 'gemini' || data.baseUrl.matches('^https://.*'))
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 120
+        && data.availableModels is list && data.availableModels.size() >= 1 && data.availableModels.size() <= 30
+        && data.availableModels[0] is string && data.availableModels[0].size() >= 1 && data.availableModels[0].size() <= 120
+        && data.apiKeyEnvVar in ['GEMINI_API_KEY', 'OPENAI_API_KEY', 'CUSTOM_AI_API_KEY', 'NONE']
+        && data.vision is bool
+        && data.audio is bool
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServerLimitsConfig(data) {
+      return data.keys().hasAll([
+          'maxWorkers', 'maxJobsPerUser', 'defaultTokensPerDay',
+          'defaultAiJobsPerDay', 'allowLinkDownload', 'defaultProfileId', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'maxWorkers', 'maxJobsPerUser', 'defaultTokensPerDay',
+          'defaultAiJobsPerDay', 'allowLinkDownload', 'defaultProfileId', 'updatedAt'
+        ])
+        && data.maxWorkers is number && data.maxWorkers >= 1 && data.maxWorkers <= 16
+        && data.maxJobsPerUser is number && data.maxJobsPerUser >= 1 && data.maxJobsPerUser <= 20
+        && data.defaultTokensPerDay is number && data.defaultTokensPerDay >= 1000 && data.defaultTokensPerDay <= 10000000
+        && data.defaultAiJobsPerDay is number && data.defaultAiJobsPerDay >= 1 && data.defaultAiJobsPerDay <= 1000
+        && data.allowLinkDownload is bool
+        && isValidId(data.defaultProfileId) && data.defaultProfileId.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsageLog(data) {
+      return data.keys().hasAll(['id', 'uid', 'action', 'profileId', 'model', 'tokensEstimated', 'createdAt'])
+        && data.keys().hasOnly(['id', 'uid', 'action', 'profileId', 'model', 'tokensEstimated', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 60
+        && data.profileId is string && data.profileId.size() >= 1 && data.profileId.size() <= 80
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 120
+        && data.tokensEstimated is number && data.tokensEstimated >= 0 && data.tokensEstimated <= 2000000
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isRootAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            userId == request.auth.uid
+            && incoming().role == 'user'
+            && incoming().isActive == true
+            && incoming().tokensUsedToday == 0
+            && incoming().aiJobsUsedToday == 0
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin managing roles, quotas, active state, or profile
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'role', 'isActive',
+              'activeAiProfileId', 'activeModel',
+              'quotaTokensPerDay', 'quotaAiJobsPerDay',
+              'usageDate', 'tokensUsedToday', 'aiJobsUsedToday', 'updatedAt'
+            ])
+          )
+          // Tier 2a: Active owner changing display name, photo, or chosen AI model
+          || (
+            isOwner(userId)
+            && existing().isActive == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'activeAiProfileId', 'activeModel', 'updatedAt'
+            ])
+          )
+          // Tier 2b: Active owner recording daily AI quota consumption within limits
+          || (
+            isOwner(userId)
+            && existing().isActive == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'usageDate', 'tokensUsedToday', 'aiJobsUsedToday', 'updatedAt'
+            ])
+            && (
+              (
+                incoming().usageDate == existing().usageDate
+                && incoming().tokensUsedToday >= existing().tokensUsedToday
+                && incoming().aiJobsUsedToday >= existing().aiJobsUsedToday
+              )
+              || incoming().usageDate != existing().usageDate
+            )
+            && incoming().tokensUsedToday <= existing().quotaTokensPerDay
+            && incoming().aiJobsUsedToday <= existing().quotaAiJobsPerDay
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin() && userId != request.auth.uid;
+
+      // Owned media library. Only the owner may read or manage their own assets.
+      match /assets/{assetId} {
+        allow get, list: if isOwner(userId) && isValidId(assetId);
+        allow create: if isOwner(userId) && isValidId(assetId) && isValidAsset(incoming());
+        allow update: if isOwner(userId)
+          && isValidId(assetId)
+          && isValidAsset(incoming())
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(assetId);
+      }
+    }
+
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isRootAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    match /aiProfiles/{profileId} {
+      allow get: if isVerifiedUser() && isValidId(profileId) && (resource.data.enabled == true || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.enabled == true || isRootAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidAiProfile(incoming())
+        && incoming().id == profileId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(profileId)
+        && isValidAiProfile(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'provider', 'baseUrl', 'model', 'availableModels',
+          'apiKeyEnvVar', 'vision', 'audio', 'enabled', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(profileId) && isAdmin();
+    }
+
+    match /serverConfig/{configId} {
+      allow get: if isVerifiedUser() && isValidId(configId);
+      allow list: if isVerifiedUser() && isRootAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(configId)
+        && isValidServerLimitsConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(configId)
+        && isValidServerLimitsConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'maxWorkers', 'maxJobsPerUser', 'defaultTokensPerDay',
+          'defaultAiJobsPerDay', 'allowLinkDownload', 'defaultProfileId', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /usageLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isRootAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidUsageLog(incoming())
+        && incoming().id == logId
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --brand-teal: #11d6ce;
+    --brand-sky: #04c8f6;
+    --brand-teal-dark: #0da898;
+    --brand-teal-soft: #e6faf9;
+    --brand-glow: rgba(15, 209, 212, 0.28);
+    --bg-page: #f1f3f8;
+    --bg-surface: #ffffff;
+    --bg-field: #f8fafc;
+    --border-subtle: #e4e7ee;
+    --font-display: "Poppins", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-body: "Plus Jakarta Sans", "Poppins", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  :root.dark {
+    --brand-teal-soft: rgba(17, 214, 206, 0.14);
+    --brand-teal-dark: #2dd4bf;
+    --bg-page: #0b1120;
+    --bg-surface: #111827;
+    --bg-field: #0f172a;
+    --border-subtle: #1f2937;
+  }
+
+  body {
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom thin scrollbars for timeline and bins */
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}

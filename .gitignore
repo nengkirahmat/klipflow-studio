@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+bun.lock
+package-lock.json
+
+# Build output
+build/
+dist/
+coverage/
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Environment & secrets — JANGAN pernah di-commit
+.env
+.env.*
+!.env.example
+
+# Firebase service account keys
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+firebase-adminsdk*.json
+
+# Google OAuth client secrets
+client_secret*.json
+
+# Runtime user data (upload, hasil ekspor, audio, bilder).
+# Dibuat ulang otomatis oleh server saat pertama kali dijalankan,
+# termasuk aset demo (di-generate FFmpeg) — lihat ensureDemoAssets() di server.ts
+studio_storage/
+
+# Artefak internal AI Studio (screenshot kerja, media sementara)
+.aistudio/
+
+# Material referensi lama yang tidak dipakai kode —
+# memuat kredensial contoh (client secret OAuth, .env) dan disajikan
+# publik lewat folder public/. Jangan di-commit.
+public/assets/aistudio/
+
+# Drive/Docs lokal dari alat sinkronisasi
+.gdrive/

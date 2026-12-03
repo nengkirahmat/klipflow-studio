@@ -1,0 +1,6 @@
+{
+  "name": "Klipflow Studio",
+  "description": "Studio edit video & foto berbasis web dengan timeline multi-trek, kanvas pratinjau real-time, transkripsi dan terjemahan otomatis, deteksi momen viral AI, editor foto manual + AI, serta ekspor MP4 hingga 4K.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
